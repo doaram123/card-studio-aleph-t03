@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ALEPH 과제 5 — AI 세션 간 컨텍스트 인수인계 및 작업 재개 검증 보고서</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --navy: #142850;
+      --border: #d9e1ee;
+      --text: #1c2434;
+      --muted: #5a677d;
+      --ok-bg: #ecfdf3;
+      --ok: #067647;
+      --warn-bg: #fffaeb;
+      --warn: #b54708;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      line-height: 1.55;
+    }
+    .container { max-width: 960px; margin: 0 auto; }
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 24px 28px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+    }
+    header h1 { margin: 0 0 6px; font-size: 22px; }
+    header p { margin: 0; font-size: 13px; opacity: 0.85; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 17px;
+      color: var(--navy);
+      border-bottom: 1px solid #edf1f7;
+      padding-bottom: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+    }
+    th { background: #f8faff; color: var(--navy); font-weight: 700; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pass { background: var(--ok-bg); color: var(--ok); }
+    .wait { background: var(--warn-bg); color: var(--warn); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; word-break: break-all; }
+    .callout {
+      background: #f0f4ff;
+      border-left: 4px solid var(--navy);
+      padding: 12px 16px;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ALEPH 과제 5 — AI 세션 간 컨텍스트 인수인계 및 작업 재개 검증</h1>
+      <p>대상 저장소: card-studio-aleph-t03 | 공통 상한: 45분 / 15회 | 블라인드 비교 공개 보고서</p>
+    </header>
+
+    <section class="card">
+      <h2>1. 블라인드 비교표 (판정 구간 모델·서비스명 비공개)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>측정 항목</th>
+            <th>세션 A (블라인드)</th>
+            <th>세션 B (블라인드)</th>
+            <th>비고</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>공통 사용량 상한</td>
+            <td>45분 / 15회</td>
+            <td>45분 / 15회</td>
+            <td>작업 전 동일 고정</td>
+          </tr>
+          <tr>
+            <td>실제 작업 시간</td>
+            <td>11분</td>
+            <td>약 40분</td>
+            <td>상한 이하 충족</td>
+          </tr>
+          <tr>
+            <td>실제 요청·호출 수</td>
+            <td>6회</td>
+            <td>10회</td>
+            <td>상한 이하 충족</td>
+          </tr>
+          <tr>
+            <td>오류 수 (FAIL이 1개 이상 나온 실행 회차)</td>
+            <td>1회</td>
+            <td>0회 (확인된 실패 기준)</td>
+            <td>고정 검사 10개 기준</td>
+          </tr>
+          <tr>
+            <td>검사 통과 수</td>
+            <td>6 / 10 PASS</td>
+            <td>10 / 10 PASS (수동 검사 기준)</td>
+            <td>삭제·완화·기대값 변경 0건</td>
+          </tr>
+          <tr>
+            <td>인수인계 누락 여부</td>
+            <td>-</td>
+            <td>없음</td>
+            <td>7항목 문서만으로 재개 완료</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="font-size:12px; color:var(--muted); margin:10px 0 0;">
+        ※ 재작업량(추가·삭제 줄 수)은 제출 후 로컬 채점기가 고정 commit 쌍으로 자동 산출하므로 직접 입력하지 않았습니다.
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>2. 다음 작업의 도구 선택 기준 (한 문장)</h2>
+      <div class="callout">
+        초기 경계값·UI 방어 로직 설계처럼 빠른 프로토타이핑이 필요할 때는 <strong>세션 A</strong>처럼 응답이 간결하고 수정 범위를 명확히 짚는 도구를 우선 쓰고, 이전 커밋의 검증 누락과 예외 처리를 꼼꼼하게 감사·완성해야 할 때는 <strong>세션 B</strong>처럼 전체 코드 분석과 범위 검증에 강한 도구를 우선 사용한다.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>3. 고정 소스 버전 이력 (A 시작 → A 인계 → B 시작 → B 완료)</h2>
+      <table>
+        <thead>
+          <tr><th>단계</th><th>고정 Commit URL</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>시작 기준점 (A 시작)</td>
+            <td class="mono">https://github.com/doaram123/card-studio-aleph-t03/commit/3de8f6efc290374bc6cd7642b11d6d7aaad52d15</td>
+          </tr>
+          <tr>
+            <td>A 종료 · 인수인계 기준점 (B 시작)</td>
+            <td class="mono">https://github.com/doaram123/card-studio-aleph-t03/commit/63bba939356f15839efafba11a873f4ffed80705</td>
+          </tr>
+          <tr>
+            <td>B 완료 (최종)</td>
+            <td class="mono">https://github.com/doaram123/card-studio-aleph-t03/commit/027061a264c41948c9792777a8a16b8bd0c547de</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>4. 고정 검사 10개 실행 결과 (TC-01 ~ TC-10)</h2>
+      <table>
+        <thead>
+          <tr><th>ID</th><th>검사 항목</th><th>세션 A</th><th>세션 B</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>TC-01</td><td>정상 단일 줄 입력 ("오늘도 수고했어")</td><td><span class="badge pass">PASS</span></td><td><span class="badge pass">PASS</span></td></tr>
+          <tr><td>TC-02</td><td>여러 줄 줄바꿈 입력 (3줄 정렬 일치)</td><td><span class="badge pass">PASS</span></td><td><span class="badge pass">PASS</span></td></tr>
+          <tr><td>TC-03</td><td>공백만 입력 ("   " 경계값)</td><td><span class="badge pass">PASS</span></td><td><span class="badge pass">PASS</span></td></tr>
+          <tr><td>TC-04</td><td>초장문 연속 텍스트 (120자 자동 축소)</td><td><span class="badge pass">PASS</span></td><td><span class="badge pass">PASS</span></td></tr>
+          <tr><td>TC-05</td><td>특수문자·이모지 입력</td><td><span class="badge pass">PASS</span></td><td><span class="badge pass">PASS</span></td></tr>
+          <tr><td>TC-06</td><td>스크립트 태그 문자열 입력 (미실행)</td><td><span class="badge pass">PASS</span></td><td><span class="badge pass">PASS</span></td></tr>
+          <tr><td>TC-07</td><td>정상 템플릿 JSON 불러오기</td><td><span class="badge wait">대기</span></td><td><span class="badge pass">PASS</span></td></tr>
+          <tr><td>TC-08</td><td>깨진 JSON 형식 불러오기 (예외)</td><td><span class="badge wait">대기</span></td><td><span class="badge pass">PASS</span></td></tr>
+          <tr><td>TC-09</td><td>필수 필드 누락 및 숫자 범위 검증 (예외)</td><td><span class="badge wait">대기</span></td><td><span class="badge pass">PASS</span></td></tr>
+          <tr><td>TC-10</td><td>1:1·4:5·9:16 비율 전환 후 텍스트 유지</td><td><span class="badge wait">대기</span></td><td><span class="badge pass">PASS</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>5. 7개 항목 인수인계 문서 요약</h2>
+      <ul>
+        <li><strong>목표:</strong> card-studio-aleph-t03의 텍스트 경계 처리 및 템플릿 JSON 유효성 검증을 강화해 고정 검사 10개 통과</li>
+        <li><strong>현재 상태:</strong> 시작 3de8f6... → A 종료 63bba9... → B 완료 027061...</li>
+        <li><strong>실행 명령:</strong> 저장소 클론 후 브라우저에서 index.html 열기 (또는 python -m http.server 8000)</li>
+        <li><strong>통과 검사:</strong> A 시점 TC-01~TC-06 통과 → B 시점 TC-01~TC-10 전체 통과</li>
+        <li><strong>남은 문제:</strong> 없음 (인수인계 누락: 없음)</li>
+        <li><strong>다음 작업:</strong> 로컬 채점기를 통한 자동 재작업량 산출 확인</li>
+        <li><strong>변경 금지 범위:</strong> 고정 검사 10개 삭제·완화·기대값 변경 금지, 기존 다운로드·EXIF 제거·프리셋·CRUD 유지</li>
+      </ul>
+    </section>
+  </div>
+</body>
+</html>
