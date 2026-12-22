@@ -1509,18 +1509,64 @@
       }
 
       function validateTemplateRecord(obj) {
-        const requiredStrings = ['id', 'name', 'ratio', 'text', 'textColor', 'strokeColor', 'align'];
-        if (!obj || typeof obj !== 'object') return '템플릿 항목이 올바른 객체 형식이 아닙니다.';
+        // 템플릿 내보내기 스키마(buildTemplateSnapshot)에서 사용하는 필드를 모두 검증합니다.
+        if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+          return '템플릿 항목이 올바른 객체 형식이 아닙니다.';
+        }
+
+        const requiredStrings = [
+          'id', 'name', 'ratio', 'presetKey', 'fitMode',
+          'text', 'textColor', 'strokeColor', 'align', 'updatedAt'
+        ];
         for (const key of requiredStrings) {
           if (typeof obj[key] !== 'string' || (key !== 'text' && obj[key].trim() === '')) {
             return `필수 항목("${key}")이 누락되었거나 형식이 올바르지 않습니다.`;
           }
         }
-        if (!RATIOS[obj.ratio]) return `지원하지 않는 화면비("${obj.ratio}")가 포함되어 있습니다.`;
-        if (!['left', 'center', 'right'].includes(obj.align)) return `지원하지 않는 정렬 값("${obj.align}")입니다.`;
-        if (typeof obj.fontSize !== 'number' || typeof obj.posX !== 'number' || typeof obj.posY !== 'number') {
-          return '숫자 설정(fontSize, posX, posY)이 누락되었거나 올바르지 않습니다.';
+        if (obj.id.length > 128) return '템플릿 ID는 128자를 초과할 수 없습니다.';
+        if (obj.name.length > 60) return '템플릿 이름은 60자를 초과할 수 없습니다.';
+
+        if (!Object.prototype.hasOwnProperty.call(RATIOS, obj.ratio)) {
+          return `지원하지 않는 화면비("${obj.ratio}")가 포함되어 있습니다.`;
         }
+        if (!Object.prototype.hasOwnProperty.call(PRESETS, obj.presetKey)) {
+          return `지원하지 않는 프리셋 키("${obj.presetKey}")입니다.`;
+        }
+        if (!['cover', 'contain'].includes(obj.fitMode)) {
+          return `지원하지 않는 이미지 채우기 방식("${obj.fitMode}")입니다.`;
+        }
+        if (!['left', 'center', 'right'].includes(obj.align)) {
+          return `지원하지 않는 정렬 값("${obj.align}")입니다.`;
+        }
+
+        const numericRanges = {
+          fontSize: { min: 20, max: 120 },
+          posX: { min: 5, max: 95 },
+          posY: { min: 8, max: 92 },
+          strokeWidth: { min: 0, max: 20 }
+        };
+        for (const [key, range] of Object.entries(numericRanges)) {
+          if (typeof obj[key] !== 'number' || !Number.isFinite(obj[key])) {
+            return `숫자 설정("${key}")은 유한한 숫자여야 합니다.`;
+          }
+          if (obj[key] < range.min || obj[key] > range.max) {
+            return `숫자 설정("${key}")은 ${range.min}~${range.max} 범위여야 합니다.`;
+          }
+        }
+
+        const hexColorPattern = /^#[0-9a-fA-F]{6}$/;
+        for (const key of ['textColor', 'strokeColor']) {
+          if (!hexColorPattern.test(obj[key])) {
+            return `색상 설정("${key}")은 #RRGGBB 형식이어야 합니다.`;
+          }
+        }
+
+        // ISO 8601 날짜 문자열인지 확인하고, 잘못된 날짜의 자동 보정을 거부합니다.
+        const parsedDate = new Date(obj.updatedAt);
+        if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString() !== obj.updatedAt) {
+          return '수정 시각(updatedAt)은 유효한 ISO 8601 날짜 문자열이어야 합니다.';
+        }
+
         return null;
       }
 
@@ -1706,27 +1752,49 @@
             return;
           }
 
-          if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.templates)) {
-            showNotice(`JSON 가져오기 거부(필수 항목 누락): "templates" 배열 항목이 없습니다. 기존 템플릿(${state.templates.length}개)은 그대로 유지됩니다.`, 'error', false);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed) || !Array.isArray(parsed.templates)) {
+            showNotice(`JSON 가져오기 거부(필수 항목 누락): 올바른 객체 안에 "templates" 배열 항목이 필요합니다. 기존 템플릿(${state.templates.length}개)은 그대로 유지됩니다.`, 'error', false);
+            return;
+          }
+          if (Object.prototype.hasOwnProperty.call(parsed, 'version') && parsed.version !== 1) {
+            showNotice(`JSON 가져오기 거부(지원하지 않는 버전): 템플릿 JSON version은 1이어야 합니다. 기존 템플릿(${state.templates.length}개)은 그대로 유지됩니다.`, 'error', false);
+            return;
+          }
+          if (Object.prototype.hasOwnProperty.call(parsed, 'exportedAt') &&
+              (typeof parsed.exportedAt !== 'string' || Number.isNaN(Date.parse(parsed.exportedAt)))) {
+            showNotice(`JSON 가져오기 거부(구조 오류): "exportedAt" 날짜 형식이 올바르지 않습니다. 기존 템플릿(${state.templates.length}개)은 그대로 유지됩니다.`, 'error', false);
             return;
           }
 
+          // 검증과 ID 정규화는 임시 배열에서 수행해 실패 시 기존 상태를 건드리지 않습니다.
+          const importedTemplates = parsed.templates.map((tpl) => ({ ...tpl }));
           const seenIds = new Set();
-          for (let i = 0; i < parsed.templates.length; i++) {
-            const errMsg = validateTemplateRecord(parsed.templates[i]);
+          for (let i = 0; i < importedTemplates.length; i++) {
+            const errMsg = validateTemplateRecord(importedTemplates[i]);
             if (errMsg) {
               showNotice(`JSON 가져오기 거부(필수 항목 누락): ${i + 1}번째 템플릿 — ${errMsg} 기존 템플릿(${state.templates.length}개)은 그대로 유지됩니다.`, 'error', false);
               return;
             }
-            if (seenIds.has(parsed.templates[i].id)) {
-              parsed.templates[i].id = generateId();
+            if (seenIds.has(importedTemplates[i].id)) {
+              let replacementId;
+              do {
+                replacementId = generateId();
+              } while (seenIds.has(replacementId));
+              importedTemplates[i].id = replacementId;
             }
-            seenIds.add(parsed.templates[i].id);
+            seenIds.add(importedTemplates[i].id);
           }
 
-          state.templates = parsed.templates;
+          // localStorage 기록이 성공한 뒤에만 화면 상태를 교체합니다.
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(importedTemplates));
+          } catch (storageError) {
+            showNotice(`브라우저 저장 공간 문제로 JSON을 가져오지 못했습니다. 기존 템플릿(${state.templates.length}개)은 그대로 유지됩니다.`, 'error', false);
+            return;
+          }
+
+          state.templates = importedTemplates;
           state.editingTemplateId = null;
-          persistTemplates();
           renderTemplates();
           syncControlsFromState();
           showNotice(`정상 JSON을 확인하여 템플릿 ${state.templates.length}건을 복원했습니다.`, 'success');
